@@ -1,81 +1,67 @@
-# Версии мобильного приложения
+﻿# Версии мобильных приложений
 
-Простой MVP на NestJS с FastifyAdapter: API хранит версии Android и iOS. Приложение может получить последнюю версию, показать описание изменений и предложить обновление.
+NestJS API с Fastify и SQLite (`data/releases.sqlite`), Node.js >= 24.
 
-## Манифест выпуска
+## Правила
 
-Одна запись описывает выпуск одного приложения для одной платформы.
-
-```json
-{
-  "appId": "ads365",
-  "platform": "android",
-  "versionName": "2.8.0",
-  "versionCode": 20800,
-  "description": "Исправлены ошибки",
-  "releaseDate": "2026-12-18",
-  "isMandatory": false,
-  "downloadUrl": null
-}
-```
-
-| Поле         | Для чего                                                   |
-| ------------ | ---------------------------------------------------------- |
-| id           | UUID записи, создаётся сервером                            |
-| appId*       | Идентификатор приложения                                   |
-| platform*    | android или ios                                            |
-| versionName* | Название версии для пользователя                           |
-| versionCode* | Целое положительное число для сравнения версий             |
-| description  | Описание изменений                                         |
-| releaseDate  | Дата в формате YYYY-MM-DD                                  |
-| isMandatory  | Нужно ли требовать обновление (обязательно ли к установке) |
-| downloadUrl  | Ссылка на файл или страницу магазина, либо null            |
-
-«*» — Обязательны поля.
+- `GET /releases` возвращает все релизы, включая архив. `GET /releases/check` проверяет обновление для одного приложения и платформы.
+- История выпусков сохраняется. Актуальная — неархивная версия с максимальным `releaseDate`, при одинаковой дате — последняя добавленная.
+- Сочетание `appId`, `platform`, `actualVersionCode` уникально, включая архив. Повторное создание или изменение другого выпуска на это сочетание возвращает 409 «Релиз уже существует». Изменение самого выпуска допустимо.
+- Архивация актуальной версии переключает выдачу на следующую активную. Архивация или перенос последней активной версии запрещены (400).
+- Если `minVersionCode` задан, `isMandatory` всегда `true`. Чтобы убрать порог, передайте `minVersionCode: null`.
+- `current_version` — целочисленный код установленной версии. Если он отличается от кода актуального неархивного выпуска, возвращается этот выпуск, включая откат на меньший код. При совпадении кодов или отсутствии выпуска возвращается null. Например, установленная версия 10807 и актуальная 10805 → ответ с actualVersionCode: 10805.
 
 ## API
 
-| Метод  | Адрес                                   | Действие                 |
-| ------ | --------------------------------------- | ------------------------ |
-| POST   | /releases                               | Создать выпуск           |
-| GET    | /releases                               | Получить список          |
-| GET    | /releases?appId=ads365&platform=android | Отфильтровать список     |
-| GET    | /releases/:id                           | Получить запись          |
-| PATCH  | /releases/:id                           | Изменить переданные поля |
-| DELETE | /releases/:id                           | Удалить запись           |
+| Метод | Адрес | Действие |
+| --- | --- | --- |
+| POST | /apps | Создать приложение: `{"app_id":"ads365","name":"Ads365"}` |
+| GET | /apps | Приложения с `id`, `name`, `app_id` |
+| POST | /releases | Создать выпуск |
+| GET | /releases/check?app_id=ads365&platform=android&current_version=10805 | Объект актуального выпуска или null; все три параметра обязательны |
+| GET | /releases | Все релизы, включая архив, по убыванию releaseDate |
+| GET | /releases/:id | Получить выпуск |
+| PATCH | /releases/:id | Изменить поля выпуска |
 
-- POST принимает JSON из примера и возвращает запись с id. - PATCH принимает часть полей, например `{"isMandatory":true}`.
-- DELETE возвращает удалённую запись.
-- Неверные основные поля дают 400, отсутствующая запись — 404.
-
-Список идёт по коду версии от большего к меньшему. Мобильное приложение запрашивает список для своей платформы и appId, берёт первую запись и сравнивает versionCode со своим. Если код больше, показывает обновление. Поведение при isMandatory реализуется в мобильном приложении.
-
-## Папки
-
-```text
-src/
-  main.ts
-  app.module.ts
-  modules/
-    releases/
-      releases.module.ts
-      controllers/
-        releases.controller.ts
-      services/
-        releases.service.ts
-      repositories/
-        releases.repository.ts
+```bash
+curl --request POST 'http://127.0.0.1:7015/releases' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "appId": "ads365",
+    "platform": "android",
+    "actualVersionName": "2.8.0",
+    "actualVersionCode": 20800,
+    "minVersionCode": 19003,
+    "description": "Исправлены ошибки",
+    "releaseDate": "2026-12-18",
+    "isArchive": false,
+    "isMandatory": false,
+    "downloadUrl": null
+  }'
 ```
 
-В main.ts функция bootstrap создаёт Nest-приложение с FastifyAdapter и запускает сервер. В AppModule через ConfigModule загружаются настройки и подключается ReleasesModule. Модуль выпусков подключает контроллер, сервис и репозиторий. Репозиторий выполняет обычные SQL-запросы к SQLite.
+Обязательные поля: `appId`, `platform`, `actualVersionName`, `actualVersionCode`.
+`platform`: `android` или `ios`. Коды — положительные целые числа,
+`minVersionCode` не больше `actualVersionCode`. Дата — YYYY-MM-DD, по умолчанию сегодня UTC.
+Поля `isArchive` и `isMandatory` по умолчанию false, `minVersionCode` и `downloadUrl` — null.
+Неверные данные — 400, отсутствующая запись — 404, повторный app_id — 409.
 
-База находится в `data/releases.sqlite` относительно папки запуска. Папка и таблица создаются автоматически. Данные сохраняются после перезапуска. Для резервной копии остановите сервер и скопируйте файл базы. SQLite используется через встроенный модуль `node:sqlite`, дополнительные пакеты не нужны.
+При создании приложения пробелы по краям `app_id` и `name` удаляются. Оба поля должны быть непустыми строками. Если `app_id` уже существует, ответ — 409 с сообщением «Приложение уже существует»; существующая запись не изменяется. Одинаковые названия с разными `app_id` допустимы, регистр `app_id` учитывается.
+POST и PATCH принимают только JSON с Content-Type: application/json. Числа, true/false и null передавайте без кавычек. Автоматического преобразования строк и полной валидации полей в MVP нет.
 
-Настройки читаются из окружения и `.env.development.local`. Режим задаётся константой MODE в app.module.ts. Для production поменяйте её значение на 'production'.
+## Хранение и запуск
 
-## Запуск
+Таблица `applications`: `id`, `name`, `app_id` (уникальный).
+Таблица `releases`: `id`, `app_id` (внешний ключ), `platform`, `actual_version_name`, `actual_version_code`, `min_version_code`, `description`, `release_date`, `is_archive`, `is_mandatory`, `download_url`. Флаги хранятся как 0/1, API возвращает boolean. Сочетание `app_id`, `platform`, `actual_version_code` защищено UNIQUE.
+Если приложение ещё не зарегистрировано, создание выпуска добавляет его с name = appId.
 
 ```sh
 npm install
+npm run build
 npm run start:dev
 ```
+
+
+
+
+

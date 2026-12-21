@@ -1,95 +1,104 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { mkdirSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
+﻿import type { Release } from '../../../types/release';
+import type { SQLInputValue, SQLOutputValue } from 'node:sqlite';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { ReleasesDatabase } from './releases.database';
+import { AppsRepository } from './apps.repository';
 
 @Injectable()
-export class ReleasesRepository implements OnModuleDestroy {
-  private db;
+export class ReleasesRepository {
+  private get db() {
+    return this.database.db;
+  }
+  constructor(
+    private readonly database: ReleasesDatabase,
+    private readonly apps: AppsRepository,
+  ) {}
 
-  constructor() {
-    mkdirSync('data', { recursive: true });
-    this.db = new DatabaseSync('data/releases.sqlite');
-    this.db.exec(`
-      CREATE TABLE IF NOT EXISTS releases (
-        id TEXT PRIMARY KEY,
-        appId TEXT NOT NULL,
-        platform TEXT NOT NULL,
-        versionName TEXT NOT NULL,
-        versionCode INTEGER NOT NULL,
-        description TEXT NOT NULL,
-        releaseDate TEXT NOT NULL,
-        isMandatory INTEGER NOT NULL,
-        downloadUrl TEXT
-      )
-    `);
+  private toRelease(row: Record<string, SQLOutputValue>) {
+    return {
+      ...row,
+      isArchive: Boolean(row.isArchive),
+      isMandatory: Boolean(row.isMandatory),
+    } as unknown as Release;
   }
 
-  findAll(): any[] {
+  findAll() {
     return this.db
-      .prepare('SELECT * FROM releases')
+      .prepare(
+        `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases ORDER BY rowid DESC`,
+      )
       .all()
-      .map((row) => {
-        return { ...row, isMandatory: Boolean(row.isMandatory) };
-      });
+      .map((row) => this.toRelease(row));
   }
 
-  findOne(id: string): any {
-    const row = this.db.prepare('SELECT * FROM releases WHERE id = ?').get(id);
-    return row ? { ...row, isMandatory: Boolean(row.isMandatory) } : undefined;
-  }
-
-  create(data: any) {
-    this.db
+  findOne(id: string) {
+    const row = this.db
       .prepare(
-        `
-      INSERT INTO releases
-      (id, appId, platform, versionName, versionCode, description, releaseDate, isMandatory, downloadUrl)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `,
+        `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases WHERE id = ?`,
       )
-      .run(
-        data.id,
-        data.appId,
-        data.platform,
-        data.versionName,
-        data.versionCode,
-        data.description,
-        data.releaseDate,
-        Number(data.isMandatory),
-        data.downloadUrl,
-      );
-    return this.findOne(data.id);
+      .get(id);
+    return row ? this.toRelease(row) : undefined;
   }
 
-  update(id: string, data: any) {
-    this.db
+  findLatest(appId: string, platform: string) {
+    const row = this.db
       .prepare(
-        `
-      UPDATE releases SET appId = ?, platform = ?, versionName = ?, versionCode = ?,
-      description = ?, releaseDate = ?, isMandatory = ?, downloadUrl = ? WHERE id = ?
-    `,
+        `SELECT id, app_id AS appId, platform,
+          actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode,
+          min_version_code AS minVersionCode, description, release_date AS releaseDate,
+          is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl
+        FROM releases
+        WHERE app_id = ? AND platform = ? AND is_archive = 0
+        ORDER BY release_date DESC, rowid DESC LIMIT 1`,
       )
-      .run(
-        data.appId,
-        data.platform,
-        data.versionName,
-        data.versionCode,
-        data.description,
-        data.releaseDate,
-        Number(data.isMandatory),
-        data.downloadUrl,
-        id,
-      );
-    return this.findOne(id);
+      .get(appId, platform);
+    return row ? this.toRelease(row) : undefined;
   }
 
-  remove(id: string) {
-    const release = this.findOne(id);
-    this.db.prepare('DELETE FROM releases WHERE id = ?').run(id);
-    return release;
+  private values(data: Release) {
+    return [
+      data.appId,
+      data.platform,
+      data.actualVersionName,
+      data.actualVersionCode,
+      data.minVersionCode,
+      data.description,
+      data.releaseDate,
+      Number(data.isArchive),
+      Number(data.isMandatory),
+      data.downloadUrl,
+    ];
   }
 
-  onModuleDestroy() {
-    this.db.close();
+  private write(sql: string, values: SQLInputValue[]) {
+    try {
+      this.db.prepare(sql).run(...values);
+    } catch (error) {
+      if ((error as { errcode?: number }).errcode === 2067)
+        throw new ConflictException('Релиз уже существует');
+      throw error;
+    }
+  }
+
+  create(data: Release) {
+    this.apps.createIgnore(data.appId);
+    this.write(
+      `INSERT INTO releases (id, app_id, platform, actual_version_name,
+      actual_version_code, min_version_code, description, release_date,
+      is_archive, is_mandatory, download_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [data.id, ...this.values(data)],
+    );
+    return data;
+  }
+
+  update(id: string, data: Release) {
+    this.apps.createIgnore(data.appId);
+    this.write(
+      `UPDATE releases SET app_id = ?, platform = ?, actual_version_name = ?,
+      actual_version_code = ?, min_version_code = ?, description = ?, release_date = ?,
+      is_archive = ?, is_mandatory = ?, download_url = ? WHERE id = ?`,
+      [...this.values(data), id],
+    );
+    return data;
   }
 }

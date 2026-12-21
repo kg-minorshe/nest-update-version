@@ -1,3 +1,4 @@
+﻿import type { CreateReleaseBody } from '../../../types/release';
 import {
   Injectable,
   BadRequestException,
@@ -10,13 +11,28 @@ import { ReleasesRepository } from '../repositories/releases.repository';
 export class ReleasesService {
   constructor(private readonly repository: ReleasesRepository) {}
 
-  findAll(appId?: string, platform?: string) {
-    let releases = this.repository.findAll();
-    if (appId) releases = releases.filter((item) => item.appId === appId);
-    if (platform) {
-      releases = releases.filter((item) => item.platform === platform);
+  findAll() {
+    return this.repository
+      .findAll()
+      .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
+  }
+
+  check(appId?: string, platform?: string, currentVersion?: string) {
+    if (
+      !appId?.trim() ||
+      (platform !== 'android' && platform !== 'ios') ||
+      !currentVersion?.trim() ||
+      Number(currentVersion) < 0 ||
+      !Number.isSafeInteger(Number(currentVersion))
+    ) {
+      throw new BadRequestException(
+        'Укажите app_id, platform (android или ios) и неотрицательный целочисленный current_version',
+      );
     }
-    return [...releases].sort((a, b) => b.versionCode - a.versionCode);
+    const latest = this.repository.findLatest(appId.trim(), platform);
+    return latest && latest.actualVersionCode !== Number(currentVersion)
+      ? latest
+      : null;
   }
 
   findOne(id: string) {
@@ -25,44 +41,64 @@ export class ReleasesService {
     return release;
   }
 
-  create(body: any) {
-    this.validate(body);
-    return this.repository.create({
-      id: randomUUID(),
-      appId: body.appId,
-      platform: body.platform,
-      versionName: body.versionName,
-      versionCode: body.versionCode,
-      description: body.description || '',
-      releaseDate: body.releaseDate || new Date().toISOString().slice(0, 10),
-      isMandatory: body.isMandatory || false,
-      downloadUrl: body.downloadUrl || null,
-    });
-  }
-
-  update(id: string, body: any) {
-    const release = this.findOne(id);
-    const data = { ...release, ...body, id };
-    this.validate(data);
-    return this.repository.update(id, data);
-  }
-
-  remove(id: string) {
-    this.findOne(id);
-    return this.repository.remove(id);
-  }
-
-  private validate(data: any) {
-    if (!data?.appId || !data.versionName) {
-      throw new BadRequestException('Укажите приложение и название версии');
+  create(body: CreateReleaseBody) {
+    if (!body?.appId || !body?.actualVersionName || !body?.actualVersionCode) {
+      throw new BadRequestException(
+        'Укажите appId, actualVersionName и actualVersionCode',
+      );
     }
+    if (body.platform !== 'android' && body.platform !== 'ios') {
+      throw new BadRequestException('Платформа должна быть android или ios');
+    }
+
+    const data = {
+      description: '',
+      releaseDate: new Date().toISOString().slice(0, 10),
+      isArchive: false,
+      isMandatory: false,
+      minVersionCode: null,
+      downloadUrl: null,
+      ...body,
+      id: randomUUID(),
+    };
+    if (data.minVersionCode !== null) data.isMandatory = true;
+    return this.repository.create(data);
+  }
+
+  update(id: string, body: Partial<CreateReleaseBody>) {
+    const release = this.findOne(id);
+    if (!body || Array.isArray(body)) {
+      throw new BadRequestException(
+        'Данные, необходимые для обновления ресурса не переданы в запрос',
+      );
+    }
+    const data = { ...release, ...body, id };
     if (data.platform !== 'android' && data.platform !== 'ios') {
       throw new BadRequestException('Платформа должна быть android или ios');
     }
-    if (!Number.isInteger(data.versionCode) || data.versionCode < 1) {
-      throw new BadRequestException(
-        'Код версии должен быть целым положительным числом',
-      );
+    if (data?.minVersionCode) data.isMandatory = true;
+    if (
+      !release.isArchive &&
+      (data.isArchive ||
+        data.appId !== release.appId ||
+        data.platform !== release.platform)
+    ) {
+      if (
+        !this.repository
+          .findAll()
+          .some(
+            (item) =>
+              item.id !== release.id &&
+              item.appId === release.appId &&
+              item.platform === release.platform &&
+              !item.isArchive,
+          )
+      ) {
+        throw new BadRequestException(
+          'Нельзя убрать последнюю активную версию приложения для платформы',
+        );
+      }
     }
+    return this.repository.update(id, data);
   }
 }
