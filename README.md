@@ -40,6 +40,10 @@ curl --request POST 'http://127.0.0.1:7015/releases' \
   }'
 ```
 
+---
+/data/CURL.md - Тестовые CURL запросы для постмана, и тестовая БД.
+---
+
 Обязательные поля: `appId`, `platform`, `actualVersionName`, `actualVersionCode`.
 `platform`: `android` или `ios`.
 Коды — положительные целые числа, `minVersionCode` не больше `actualVersionCode`.
