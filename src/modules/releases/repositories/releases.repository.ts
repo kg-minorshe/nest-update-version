@@ -66,6 +66,28 @@ export class ReleasesRepository {
       : undefined;
   }
 
+  create(data: Release) {
+    this.write(
+      data,
+      `INSERT INTO releases (id, app_id, platform, actual_version_name,
+      actual_version_code, min_version_code, description, release_date,
+      is_archive, is_mandatory, download_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [data.id, ...this.values(data)],
+    );
+    return data;
+  }
+
+  update(id: string, data: Release) {
+    this.write(
+      data,
+      `UPDATE releases SET app_id = ?, platform = ?, actual_version_name = ?,
+      actual_version_code = ?, min_version_code = ?, description = ?, release_date = ?,
+      is_archive = ?, is_mandatory = ?, download_url = ? WHERE id = ?`,
+      [...this.values(data), id],
+    );
+    return data;
+  }
+
   private values(data: Release) {
     return [
       data.appId,
@@ -88,7 +110,7 @@ export class ReleasesRepository {
       if (!data.isArchive) {
         this.db
           .prepare(
-            'UPDATE releases SET is_archive = 1 WHERE app_id = ? AND platform = ? AND id <> ? AND is_archive = 0',
+            'UPDATE releases SET is_archive = 1 WHERE app_id = ? AND platform = ? AND id != ? AND is_archive = 0',
           )
           .run(data.appId, data.platform, data.id);
       }
@@ -100,27 +122,5 @@ export class ReleasesRepository {
         throw new ConflictException('Релиз уже существует');
       throw error;
     }
-  }
-
-  create(data: Release) {
-    this.write(
-      data,
-      `INSERT INTO releases (id, app_id, platform, actual_version_name,
-      actual_version_code, min_version_code, description, release_date,
-      is_archive, is_mandatory, download_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [data.id, ...this.values(data)],
-    );
-    return data;
-  }
-
-  update(id: string, data: Release) {
-    this.write(
-      data,
-      `UPDATE releases SET app_id = ?, platform = ?, actual_version_name = ?,
-      actual_version_code = ?, min_version_code = ?, description = ?, release_date = ?,
-      is_archive = ?, is_mandatory = ?, download_url = ? WHERE id = ?`,
-      [...this.values(data), id],
-    );
-    return data;
   }
 }
