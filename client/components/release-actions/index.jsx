@@ -16,7 +16,7 @@ export function ReleaseActions({ appId, release }) {
     <form action={action} className={styles.actions}>
       {release.status === 'inactive' && (
         <button name="status" value="active" disabled={pending}>
-          Откатить
+          Возобновить
         </button>
       )}
       {release.status === 'archive' ? (

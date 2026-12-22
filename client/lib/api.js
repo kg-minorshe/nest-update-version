@@ -6,7 +6,10 @@ export async function api(path, options = {}) {
     {
       cache: 'no-store',
       ...options,
-      headers: { 'Content-Type': 'application/json', ...options.headers },
+      headers: {
+        ...(options.body && { 'Content-Type': 'application/json' }),
+        ...options.headers,
+      },
     },
   );
 

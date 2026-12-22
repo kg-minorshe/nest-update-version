@@ -46,7 +46,6 @@ export function AppList({ apps }) {
                 </td>
                 <td className={styles['mono']}>{app.app_id}</td>
                 <td className={styles['actions']}>
-                  <Link href={appPath(app.app_id)}>Релизы</Link>
                   <DeleteApp app={app} />
                 </td>
               </tr>

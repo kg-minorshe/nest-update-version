@@ -127,7 +127,7 @@ export class ReleasesRepository {
             `
           UPDATE releases SET status = 'active' WHERE id = (
             SELECT id FROM releases WHERE app_id = ? AND platform = ? AND id <> ?
-              AND status = 'inactive' ORDER BY created_at DESC, rowid DESC LIMIT 1
+              AND status = 'inactive' ORDER BY actual_version_code DESC LIMIT 1
           ) AND NOT EXISTS (
             SELECT 1 FROM releases WHERE app_id = ? AND platform = ? AND status = 'active'
           )
