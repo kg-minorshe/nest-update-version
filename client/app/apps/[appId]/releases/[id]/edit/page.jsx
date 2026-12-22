@@ -17,7 +17,6 @@ export default async function EditReleasePage({ params }) {
         title="Редактирование релиза"
         crumbs={[
           { label: app.name, href: appPath(appId) },
-          { label: 'Релизы', href: appPath(appId) },
           { label: 'Редактирование' },
         ]}
       />
