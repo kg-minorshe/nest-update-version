@@ -1,13 +1,13 @@
 'use client';
 
 import styles from './app-form.module.scss';
-import buttons from '../styles/button.module.scss';
+import buttons from '../../styles/button.module.scss';
 
 import { useActionState } from 'react';
 import Link from 'next/link';
-import { createApp } from '../lib/actions';
+import { createApp } from '../../lib/actions';
 
-export default function AppForm() {
+export function AppForm() {
   const [state, action, pending] = useActionState(createApp, {});
 
   return (

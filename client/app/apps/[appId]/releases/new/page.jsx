@@ -1,7 +1,7 @@
 import { getApp } from '../../../../../lib/api';
 import { appPath } from '../../../../../lib/format';
-import PageHeading from '../../../../../components/page-heading';
-import ReleaseForm from '../../../../../components/release-form';
+import { PageHeading } from '../../../../../components/page-heading';
+import { ReleaseForm } from '../../../../../components/release-form';
 
 export default async function NewReleasePage({ params }) {
   const { appId } = await params;

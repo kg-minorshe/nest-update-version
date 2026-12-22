@@ -14,7 +14,7 @@ export default function RootLayout({ children }) {
     <html lang="ru">
       <body>
         <header className={styles['header']}>
-          <nav className={styles['navigation']} aria-label="Главная навигация">
+          <nav className={styles['navigation']}>
             <Link className={styles['brand']} href="/">
               <img src="/assets/images/logo.svg" alt="Лого АДС365" />
             </Link>

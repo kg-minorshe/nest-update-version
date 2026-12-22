@@ -30,9 +30,15 @@ export class ReleasesService {
       );
     }
     const latest = this.repository.findLatest(appId.trim(), platform);
-    return latest && latest.actualVersionCode !== Number(currentVersion)
-      ? latest
-      : null;
+    if (!latest || latest.actualVersionCode === Number(currentVersion))
+      return null;
+    return {
+      ...latest,
+      isMandatory:
+        latest.isMandatory ||
+        (latest.minVersionCode !== null &&
+          Number(currentVersion) < latest.minVersionCode),
+    };
   }
 
   findOne(id: string) {
@@ -61,7 +67,6 @@ export class ReleasesService {
       ...body,
       id: randomUUID(),
     };
-    if (data.minVersionCode !== null) data.isMandatory = true;
     return this.repository.create(data);
   }
 
@@ -76,7 +81,6 @@ export class ReleasesService {
     if (data.platform !== 'android' && data.platform !== 'ios') {
       throw new BadRequestException('Платформа должна быть android или ios');
     }
-    if (data?.minVersionCode) data.isMandatory = true;
     if (
       !release.isArchive &&
       (data.isArchive ||

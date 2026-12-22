@@ -1,7 +1,7 @@
 import { api, getApp } from '../../../lib/api';
 import { appPath } from '../../../lib/format';
-import PageHeading from '../../../components/page-heading';
-import ReleaseList from '../../../components/release-list';
+import { PageHeading } from '../../../components/page-heading';
+import { ReleaseList } from '../../../components/release-list';
 
 export default async function AppPage({ params }) {
   const { appId } = await params;
@@ -10,7 +10,6 @@ export default async function AppPage({ params }) {
     <>
       <PageHeading
         title="Релизы"
-        subtitle={`${app.name} · ${app.app_id}`}
         crumbs={[{ label: app.name }]}
         action={{
           href: `${appPath(appId)}/releases/new`,

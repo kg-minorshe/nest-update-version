@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
 import { api, getApp } from '../../../../../../lib/api';
 import { appPath, platformName } from '../../../../../../lib/format';
-import PageHeading from '../../../../../../components/page-heading';
-import ReleaseForm from '../../../../../../components/release-form';
+import { PageHeading } from '../../../../../../components/page-heading';
+import { ReleaseForm } from '../../../../../../components/release-form';
 
 export default async function EditReleasePage({ params }) {
   const { appId, id } = await params;

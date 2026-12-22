@@ -31,7 +31,7 @@ export async function saveRelease(appId, id, previousState, formData) {
     downloadUrl: formData.get('downloadUrl').trim() || null,
     description: formData.get('description').trim(),
     isArchive: formData.has('isArchive'),
-    isMandatory: Boolean(minVersionCode) || formData.has('isMandatory'),
+    isMandatory: formData.has('isMandatory'),
   };
 
   let release;

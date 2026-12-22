@@ -1,18 +1,19 @@
 import Link from 'next/link';
-import { appPath, formatDate } from '../lib/format';
-import { ArchiveBadge, MandatoryBadge } from './badges';
+import { appPath, formatDate } from '../../lib/format';
+import { ArchiveBadge, MandatoryBadge } from '../badges';
 import styles from './release-table.module.scss';
 
-export default function ReleaseTable({ appId, title, releases }) {
+export function ReleaseTable({ appId, title, releases }) {
   return (
-    <section className={styles.section} aria-label={`Релизы ${title}`}>
+    <section className={styles.section}>
       <h2>{title}</h2>
       <div className={styles['table-panel']}>
         <table>
           <thead>
             <tr>
               <th>Версия</th>
-              <th aria-sort="descending">Код версии ↓</th>
+              <th>Код версии</th>
+              <th>Минимальный код версии</th>
               <th>Дата релиза</th>
               <th>Статус</th>
               <th>Обновление</th>
@@ -30,6 +31,9 @@ export default function ReleaseTable({ appId, title, releases }) {
                     </Link>
                   </td>
                   <td className={styles.mono}>{release.actualVersionCode}</td>
+                  <td className={styles.mono}>
+                    {release.minVersionCode ?? 'Не задан'}
+                  </td>
                   <td>{formatDate(release.releaseDate)}</td>
                   <td>
                     <ArchiveBadge value={release.isArchive} />
@@ -46,7 +50,7 @@ export default function ReleaseTable({ appId, title, releases }) {
             })}
             {!releases.length && (
               <tr>
-                <td colSpan={6} className={styles.empty}>
+                <td colSpan={7} className={styles.empty}>
                   Релизы не найдены
                 </td>
               </tr>

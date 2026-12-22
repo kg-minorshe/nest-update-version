@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import ReleaseTable from './release-table';
-import { platformName } from '../lib/format';
+import { ReleaseTable } from '../release-table';
+import { platformName } from '../../lib/format';
 import styles from './release-list.module.scss';
 
-export default function ReleaseList({ appId, releases }) {
+export function ReleaseList({ appId, releases }) {
   const [status, setStatus] = useState('active');
   const filtered = releases.filter(
     (release) => !status || release.isArchive === (status === 'archive'),

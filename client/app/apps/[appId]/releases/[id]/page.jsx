@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { api, getApp } from '../../../../../lib/api';
 import { appPath, formatDate, platformName } from '../../../../../lib/format';
-import PageHeading from '../../../../../components/page-heading';
+import { PageHeading } from '../../../../../components/page-heading';
 import { ArchiveBadge, MandatoryBadge } from '../../../../../components/badges';
 
 export default async function ReleasePage({ params }) {
@@ -18,7 +18,6 @@ export default async function ReleasePage({ params }) {
     <>
       <PageHeading
         title={`Релиз ${release.actualVersionName}`}
-        subtitle={`${app.name} · ${platformName[release.platform]}`}
         crumbs={[
           { label: app.name, href: appPath(appId) },
           { label: 'Релизы', href: appPath(appId) },

@@ -1,5 +1,5 @@
-import PageHeading from '../../../components/page-heading';
-import AppForm from '../../../components/app-form';
+import { PageHeading } from '../../../components/page-heading';
+import { AppForm } from '../../../components/app-form';
 
 export default function NewAppPage() {
   return (

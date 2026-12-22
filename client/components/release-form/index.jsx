@@ -1,20 +1,18 @@
 'use client';
 
 import styles from './release-form.module.scss';
-import buttons from '../styles/button.module.scss';
+import buttons from '../../styles/button.module.scss';
 
-import { useActionState, useState } from 'react';
+import { useActionState } from 'react';
 import Link from 'next/link';
-import { saveRelease } from '../lib/actions';
-import { appPath } from '../lib/format';
+import { saveRelease } from '../../lib/actions';
+import { appPath } from '../../lib/format';
 
-export default function ReleaseForm({ appId, release = {} }) {
+export function ReleaseForm({ appId, release = {} }) {
   const [state, action, pending] = useActionState(
     saveRelease.bind(null, appId, release.id),
     {},
   );
-  const [minimum, setMinimum] = useState(release.minVersionCode ?? '');
-  const [mandatory, setMandatory] = useState(release.isMandatory ?? false);
   const back = release.id
     ? `${appPath(appId)}/releases/${release.id}`
     : appPath(appId);
@@ -80,10 +78,10 @@ export default function ReleaseForm({ appId, release = {} }) {
               type="number"
               min="0"
               step="1"
-              value={minimum}
-              onChange={(event) => setMinimum(event.target.value)}
+              defaultValue={release.minVersionCode ?? ''}
               placeholder="Не задан"
             />
+            <small>Обновление обязательно для версий ниже этого кода.</small>
           </label>
           <label className={styles['full-width']}>
             URL загрузки
@@ -117,16 +115,11 @@ export default function ReleaseForm({ appId, release = {} }) {
             <input
               name="isMandatory"
               type="checkbox"
-              checked={Boolean(minimum) || mandatory}
-              disabled={Boolean(minimum)}
-              onChange={(event) => setMandatory(event.target.checked)}
+              defaultChecked={release.isMandatory}
             />
             Обязательное обновление
           </label>
         </div>
-        {minimum && (
-          <small>При заданном минимальном коде обновление обязательно.</small>
-        )}
         {state.error && (
           <p className={styles['error-message']} role="alert">
             {state.error}

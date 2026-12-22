@@ -4,9 +4,9 @@ import styles from './app-list.module.scss';
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { appPath } from '../lib/format';
+import { appPath } from '../../lib/format';
 
-export default function AppList({ apps }) {
+export function AppList({ apps }) {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const filtered = apps.filter((app) =>

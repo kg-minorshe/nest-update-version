@@ -1,6 +1,6 @@
 import { api } from '../lib/api';
-import PageHeading from '../components/page-heading';
-import AppList from '../components/app-list';
+import { PageHeading } from '../components/page-heading';
+import { AppList } from '../components/app-list';
 
 export default async function Home() {
   const apps = await api('/apps');
