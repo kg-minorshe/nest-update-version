@@ -20,7 +20,6 @@ export default async function ReleasePage({ params }) {
         title={`Релиз ${release.actualVersionName}`}
         crumbs={[
           { label: app.name, href: appPath(appId) },
-          { label: 'Релизы', href: appPath(appId) },
           { label: release.actualVersionName },
         ]}
         action={{

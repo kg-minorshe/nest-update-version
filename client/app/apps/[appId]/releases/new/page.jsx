@@ -12,7 +12,6 @@ export default async function NewReleasePage({ params }) {
         title="Новый релиз"
         crumbs={[
           { label: app.name, href: appPath(appId) },
-          { label: 'Релизы', href: appPath(appId) },
           { label: 'Новый релиз' },
         ]}
       />
