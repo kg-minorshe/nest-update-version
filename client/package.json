@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 8855",
+    "dev": "next dev -p 7855",
     "build": "next build",
-    "start": "next start -p 8855"
+    "start": "next start -p 7855"
   },
   "dependencies": {
     "next": "^16.5.3",
