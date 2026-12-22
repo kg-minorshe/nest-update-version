@@ -10,7 +10,6 @@ export default async function NewReleasePage({ params }) {
     <>
       <PageHeading
         title="Новый релиз"
-        subtitle={`${app.name} · ${appId}`}
         crumbs={[
           { label: app.name, href: appPath(appId) },
           { label: 'Релизы', href: appPath(appId) },

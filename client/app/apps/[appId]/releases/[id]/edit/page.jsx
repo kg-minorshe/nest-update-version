@@ -15,7 +15,6 @@ export default async function EditReleasePage({ params }) {
     <>
       <PageHeading
         title="Редактирование релиза"
-        subtitle={`${app.name} · ${platformName[release.platform]} · ${release.actualVersionName}`}
         crumbs={[
           { label: app.name, href: appPath(appId) },
           { label: 'Релизы', href: appPath(appId) },
