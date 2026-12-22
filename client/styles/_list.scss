@@ -1,0 +1,61 @@
+@use '../styles/tokens' as *;
+@use 'form';
+@mixin filters {
+  @include form.fields;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+  label {
+    color: #555;
+    font-size: 13px;
+    min-width: 168px;
+  }
+  .search {
+    width: 296px;
+  }
+}
+@mixin table {
+  border: 1px solid $border;
+  border-radius: 8px;
+  overflow: auto;
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: left;
+    white-space: nowrap;
+  }
+  th {
+    background: $surface;
+    color: #555;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  th,
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid $border;
+  }
+  td {
+    height: 58px;
+  }
+}
+@mixin footer {
+  background: $surface;
+  color: $muted;
+  font-size: 12px;
+  padding: 11px 16px;
+}
+@mixin empty {
+  text-align: center;
+  color: $muted;
+  padding: 30px;
+  white-space: normal;
+}
+@mixin actions {
+  text-align: right;
+  a + a {
+    margin-left: 20px;
+  }
+}

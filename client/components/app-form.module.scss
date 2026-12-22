@@ -1,0 +1,25 @@
+@use '../styles/tokens' as *;
+@use '../styles/form';
+.form {
+  @include form.panel;
+  @include form.fields;
+  max-width: 720px;
+}
+.form-body {
+  @include form.body;
+}
+.form-footer {
+  @include form.footer;
+}
+.error-message {
+  @include form.error;
+}
+@media (max-width: 760px) {
+  .form-body {
+    padding: 18px;
+  }
+  .form-footer {
+    padding: 14px 18px;
+    flex-wrap: wrap;
+  }
+}

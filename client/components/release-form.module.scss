@@ -1,0 +1,62 @@
+@use '../styles/tokens' as *;
+@use '../styles/form';
+.form {
+  @include form.panel;
+  @include form.fields;
+  max-width: 824px;
+}
+.form-body {
+  @include form.body;
+}
+.form-footer {
+  @include form.footer;
+}
+.error-message {
+  @include form.error;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.full-width {
+  grid-column: 1 / -1;
+}
+.checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  border-top: 1px solid $border;
+  margin-top: 12px;
+  padding-top: 12px;
+  label {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  input {
+    width: 18px;
+    min-height: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: $accent;
+  }
+}
+.mono {
+  font-family: Consolas, monospace;
+}
+@media (max-width: 760px) {
+  .form-body {
+    padding: 18px;
+  }
+  .form-footer {
+    padding: 14px 18px;
+    flex-wrap: wrap;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .checkboxes {
+    gap: 12px;
+  }
+}

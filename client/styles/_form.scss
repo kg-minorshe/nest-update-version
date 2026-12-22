@@ -1,0 +1,61 @@
+@use '../styles/tokens' as *;
+@mixin fields {
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 36px;
+    border: 1px solid #888;
+    border-radius: 4px;
+    background: #fff;
+    color: #333;
+    padding: 7px 11px;
+    transition: border-color 120ms ease;
+    &:focus {
+      outline: none;
+      border-color: $accent;
+    }
+  }
+  input[readonly] {
+    background: #ebebeb;
+    border-color: $border;
+  }
+  textarea {
+    resize: vertical;
+  }
+  small {
+    color: $muted;
+    font-size: 12px;
+  }
+}
+@mixin panel {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 8px;
+}
+@mixin body {
+  padding: 20px 22px;
+  > label + label {
+    margin-top: 16px;
+  }
+}
+@mixin footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid $border;
+  padding: 14px 22px;
+}
+@mixin error {
+  margin-top: 16px;
+  padding: 10px 12px;
+  background: #fff0f0;
+  color: #a00022;
+  border: 1px solid #eac0c6;
+  border-radius: 4px;
+}

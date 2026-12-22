@@ -1,0 +1,31 @@
+@use '../styles/tokens' as *;
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+  white-space: nowrap;
+  &:hover {
+    background: #efefef;
+    text-decoration: none;
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
+.primary {
+  background: $accent;
+  color: #fff;
+  border-color: $accent;
+  &:hover {
+    background: #006c80;
+  }
+}

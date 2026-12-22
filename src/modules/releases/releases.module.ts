@@ -1,18 +1,18 @@
+import { Module } from '@nestjs/common';
 import { AppsService } from './services/apps.service';
+import { ReleasesService } from './services/releases.service';
+import { ReleasesRepository } from './repositories/releases.repository';
 import { AppsRepository } from './repositories/apps.repository';
 import { ReleasesDatabase } from './repositories/releases.database';
 import { AppsController } from './controllers/apps.controller';
-import { Module } from '@nestjs/common';
 import { ReleasesController } from './controllers/releases.controller';
-import { ReleasesService } from './services/releases.service';
-import { ReleasesRepository } from './repositories/releases.repository';
 
 @Module({
   controllers: [ReleasesController, AppsController],
   providers: [
+    AppsService,
     ReleasesService,
     ReleasesRepository,
-    AppsService,
     AppsRepository,
     ReleasesDatabase,
   ],

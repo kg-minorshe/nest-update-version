@@ -1,0 +1,19 @@
+@use '../styles/tokens' as *;
+.error-page {
+  p {
+    margin: 12px 0 20px;
+    color: $muted;
+  }
+}
+.error-page h1 {
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .error-page h1 {
+    font-size: 28px;
+  }
+}

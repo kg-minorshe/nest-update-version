@@ -1,0 +1,22 @@
+@use '../styles/list';
+.filters {
+  @include list.filters;
+}
+.table-panel {
+  @include list.table;
+}
+.table-footer {
+  @include list.footer;
+}
+.empty {
+  @include list.empty;
+}
+.actions {
+  @include list.actions;
+}
+.strong {
+  font-weight: 600;
+}
+.mono {
+  font-family: Consolas, monospace;
+}

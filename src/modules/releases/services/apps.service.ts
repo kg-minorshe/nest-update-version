@@ -1,6 +1,7 @@
 ﻿import type { CreateAppBody } from '../../../types/app';
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { AppsRepository } from '../repositories/apps.repository';
+
 @Injectable()
 export class AppsService {
   constructor(private readonly repository: AppsRepository) {}

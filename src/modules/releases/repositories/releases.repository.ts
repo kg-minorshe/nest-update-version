@@ -14,21 +14,20 @@ export class ReleasesRepository {
     private readonly apps: AppsRepository,
   ) {}
 
-  private toRelease(row: Record<string, SQLOutputValue>) {
-    return {
-      ...row,
-      isArchive: Boolean(row.isArchive),
-      isMandatory: Boolean(row.isMandatory),
-    } as unknown as Release;
-  }
-
   findAll() {
     return this.db
       .prepare(
         `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases ORDER BY rowid DESC`,
       )
       .all()
-      .map((row) => this.toRelease(row));
+      .map(
+        (row) =>
+          ({
+            ...row,
+            isArchive: Boolean(row.isArchive),
+            isMandatory: Boolean(row.isMandatory),
+          }) as Release,
+      );
   }
 
   findOne(id: string) {
@@ -37,7 +36,13 @@ export class ReleasesRepository {
         `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases WHERE id = ?`,
       )
       .get(id);
-    return row ? this.toRelease(row) : undefined;
+    return row
+      ? ({
+          ...row,
+          isArchive: Boolean(row.isArchive),
+          isMandatory: Boolean(row.isMandatory),
+        } as Release)
+      : undefined;
   }
 
   findLatest(appId: string, platform: string) {
@@ -52,7 +57,13 @@ export class ReleasesRepository {
         ORDER BY release_date DESC, rowid DESC LIMIT 1`,
       )
       .get(appId, platform);
-    return row ? this.toRelease(row) : undefined;
+    return row
+      ? ({
+          ...row,
+          isArchive: Boolean(row.isArchive),
+          isMandatory: Boolean(row.isMandatory),
+        } as Release)
+      : undefined;
   }
 
   private values(data: Release) {
