@@ -30,14 +30,16 @@ export class ReleasesService {
       );
     }
     const latest = this.repository.findLatest(appId.trim(), platform);
-    if (!latest || latest.actualVersionCode === Number(currentVersion))
-      return null;
+    if (!latest) return { needs_update: false, version: null };
     return {
-      ...latest,
-      isMandatory:
-        latest.isMandatory ||
-        (latest.minVersionCode !== null &&
-          Number(currentVersion) < latest.minVersionCode),
+      needs_update: latest.actualVersionCode !== Number(currentVersion),
+      version: {
+        ...latest,
+        isMandatory:
+          latest.isMandatory ||
+          (latest.minVersionCode !== null &&
+            Number(currentVersion) < latest.minVersionCode),
+      },
     };
   }
 
