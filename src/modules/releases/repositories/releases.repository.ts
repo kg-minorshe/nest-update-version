@@ -81,10 +81,21 @@ export class ReleasesRepository {
     ];
   }
 
-  private write(sql: string, values: SQLInputValue[]) {
+  private write(data: Release, sql: string, values: SQLInputValue[]) {
+    this.db.exec('BEGIN IMMEDIATE');
     try {
+      this.apps.createIgnore(data.appId);
+      if (!data.isArchive) {
+        this.db
+          .prepare(
+            'UPDATE releases SET is_archive = 1 WHERE app_id = ? AND platform = ? AND id <> ? AND is_archive = 0',
+          )
+          .run(data.appId, data.platform, data.id);
+      }
       this.db.prepare(sql).run(...values);
+      this.db.exec('COMMIT');
     } catch (error) {
+      this.db.exec('ROLLBACK');
       if ((error as { errcode?: number }).errcode === 2067)
         throw new ConflictException('Релиз уже существует');
       throw error;
@@ -92,8 +103,8 @@ export class ReleasesRepository {
   }
 
   create(data: Release) {
-    this.apps.createIgnore(data.appId);
     this.write(
+      data,
       `INSERT INTO releases (id, app_id, platform, actual_version_name,
       actual_version_code, min_version_code, description, release_date,
       is_archive, is_mandatory, download_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -103,8 +114,8 @@ export class ReleasesRepository {
   }
 
   update(id: string, data: Release) {
-    this.apps.createIgnore(data.appId);
     this.write(
+      data,
       `UPDATE releases SET app_id = ?, platform = ?, actual_version_name = ?,
       actual_version_code = ?, min_version_code = ?, description = ?, release_date = ?,
       is_archive = ?, is_mandatory = ?, download_url = ? WHERE id = ?`,

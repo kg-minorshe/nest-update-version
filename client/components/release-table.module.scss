@@ -1,0 +1,35 @@
+@use '../styles/list';
+
+.section {
+  min-width: 0;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 600;
+  }
+}
+
+.table-panel {
+  @include list.table;
+}
+
+.table-footer {
+  @include list.footer;
+}
+
+.empty {
+  @include list.empty;
+}
+
+.actions {
+  @include list.actions;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.mono {
+  font-family: Consolas, monospace;
+}

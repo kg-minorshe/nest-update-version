@@ -28,6 +28,8 @@ export class ReleasesDatabase implements OnModuleDestroy {
           download_url TEXT,
           UNIQUE(app_id, platform, actual_version_code)
         );
+      CREATE UNIQUE INDEX IF NOT EXISTS releases_active_platform
+        ON releases (app_id, platform) WHERE is_archive = 0;
     `);
   }
 
