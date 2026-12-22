@@ -22,8 +22,7 @@ export class ReleasesService {
       !appId?.trim() ||
       (platform !== 'android' && platform !== 'ios') ||
       !currentVersion?.trim() ||
-      Number(currentVersion) < 0 ||
-      !Number.isSafeInteger(Number(currentVersion))
+      Number(currentVersion) < 0
     ) {
       throw new BadRequestException(
         'Укажите app_id, platform (android или ios) и неотрицательный целочисленный current_version',
@@ -62,13 +61,18 @@ export class ReleasesService {
     const data = {
       description: '',
       releaseDate: new Date().toISOString().slice(0, 10),
-      isArchive: false,
       isMandatory: false,
       minVersionCode: null,
       downloadUrl: null,
       ...body,
+      status: body.status ?? (body.isArchive ? 'archive' : 'active'),
       id: randomUUID(),
     };
+    if (!['active', 'inactive', 'archive'].includes(data.status)) {
+      throw new BadRequestException(
+        'Статус должен быть active, inactive или archive',
+      );
+    }
     return this.repository.create(data);
   }
 
@@ -79,31 +83,25 @@ export class ReleasesService {
         'Данные, необходимые для обновления ресурса не переданы в запрос',
       );
     }
-    const data = { ...release, ...body, id };
+    const data = {
+      ...release,
+      ...body,
+      id,
+      status:
+        body.status ??
+        (body.isArchive === undefined
+          ? release.status
+          : body.isArchive
+            ? 'archive'
+            : 'inactive'),
+    };
     if (data.platform !== 'android' && data.platform !== 'ios') {
       throw new BadRequestException('Платформа должна быть android или ios');
     }
-    if (
-      !release.isArchive &&
-      (data.isArchive ||
-        data.appId !== release.appId ||
-        data.platform !== release.platform)
-    ) {
-      if (
-        !this.repository
-          .findAll()
-          .some(
-            (item) =>
-              item.id !== release.id &&
-              item.appId === release.appId &&
-              item.platform === release.platform &&
-              !item.isArchive,
-          )
-      ) {
-        throw new BadRequestException(
-          'Нельзя убрать последнюю активную версию приложения для платформы',
-        );
-      }
+    if (!['active', 'inactive', 'archive'].includes(data.status)) {
+      throw new BadRequestException(
+        'Статус должен быть active, inactive или archive',
+      );
     }
     return this.repository.update(id, data);
   }

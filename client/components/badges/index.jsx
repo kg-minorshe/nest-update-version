@@ -1,11 +1,15 @@
 import styles from './badges.module.scss';
 
-export function ArchiveBadge({ value }) {
+const statuses = {
+  active: 'Активная',
+  inactive: 'Неактивная',
+  archive: 'Архив',
+};
+
+export function StatusBadge({ status }) {
   return (
-    <span
-      className={`${styles.badge} ${value ? styles.archive : styles.active}`}
-    >
-      {value ? 'В архиве' : 'Активен'}
+    <span className={`${styles.badge} ${styles[status]}`}>
+      {statuses[status]}
     </span>
   );
 }

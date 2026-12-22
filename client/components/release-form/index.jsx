@@ -101,16 +101,16 @@ export function ReleaseForm({ appId, release = {} }) {
               rows={3}
             />
           </label>
+          <label>
+            Статус
+            <select name="status" defaultValue={release.status || 'active'}>
+              <option value="active">Активная</option>
+              <option value="inactive">Неактивная</option>
+              <option value="archive">Архив</option>
+            </select>
+          </label>
         </div>
         <div className={styles['checkboxes']}>
-          <label>
-            <input
-              name="isArchive"
-              type="checkbox"
-              defaultChecked={release.isArchive}
-            />
-            В архиве
-          </label>
           <label>
             <input
               name="isMandatory"

@@ -1,4 +1,4 @@
-﻿import type { Release } from '../../../types/release';
+﻿import type { Release, ReleaseInput } from '../../../types/release';
 import type { SQLInputValue, SQLOutputValue } from 'node:sqlite';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { ReleasesDatabase } from './releases.database';
@@ -17,14 +17,14 @@ export class ReleasesRepository {
   findAll() {
     return this.db
       .prepare(
-        `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases ORDER BY rowid DESC`,
+        `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, status, created_at, updated_at, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases ORDER BY rowid DESC`,
       )
       .all()
       .map(
         (row) =>
           ({
             ...row,
-            isArchive: Boolean(row.isArchive),
+            isArchive: row.status === 'archive',
             isMandatory: Boolean(row.isMandatory),
           }) as Release,
       );
@@ -33,13 +33,13 @@ export class ReleasesRepository {
   findOne(id: string) {
     const row = this.db
       .prepare(
-        `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases WHERE id = ?`,
+        `SELECT id, app_id AS appId, platform, actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode, min_version_code AS minVersionCode, description, release_date AS releaseDate, status, created_at, updated_at, is_mandatory AS isMandatory, download_url AS downloadUrl FROM releases WHERE id = ?`,
       )
       .get(id);
     return row
       ? ({
           ...row,
-          isArchive: Boolean(row.isArchive),
+          isArchive: row.status === 'archive',
           isMandatory: Boolean(row.isMandatory),
         } as Release)
       : undefined;
@@ -51,44 +51,44 @@ export class ReleasesRepository {
         `SELECT id, app_id AS appId, platform,
           actual_version_name AS actualVersionName, actual_version_code AS actualVersionCode,
           min_version_code AS minVersionCode, description, release_date AS releaseDate,
-          is_archive AS isArchive, is_mandatory AS isMandatory, download_url AS downloadUrl
+          status, created_at, updated_at, is_mandatory AS isMandatory, download_url AS downloadUrl
         FROM releases
-        WHERE app_id = ? AND platform = ? AND is_archive = 0
+        WHERE app_id = ? AND platform = ? AND status = 'active'
         ORDER BY release_date DESC, rowid DESC LIMIT 1`,
       )
       .get(appId, platform);
     return row
       ? ({
           ...row,
-          isArchive: Boolean(row.isArchive),
+          isArchive: row.status === 'archive',
           isMandatory: Boolean(row.isMandatory),
         } as Release)
       : undefined;
   }
 
-  create(data: Release) {
+  create(data: ReleaseInput) {
     this.write(
       data,
       `INSERT INTO releases (id, app_id, platform, actual_version_name,
       actual_version_code, min_version_code, description, release_date,
-      is_archive, is_mandatory, download_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      status, is_mandatory, download_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [data.id, ...this.values(data)],
     );
-    return data;
+    return this.findOne(data.id)!;
   }
 
-  update(id: string, data: Release) {
+  update(id: string, data: ReleaseInput) {
     this.write(
       data,
       `UPDATE releases SET app_id = ?, platform = ?, actual_version_name = ?,
       actual_version_code = ?, min_version_code = ?, description = ?, release_date = ?,
-      is_archive = ?, is_mandatory = ?, download_url = ? WHERE id = ?`,
+      status = ?, is_mandatory = ?, download_url = ? WHERE id = ?`,
       [...this.values(data), id],
     );
-    return data;
+    return this.findOne(data.id)!;
   }
 
-  private values(data: Release) {
+  private values(data: ReleaseInput) {
     return [
       data.appId,
       data.platform,
@@ -97,24 +97,50 @@ export class ReleasesRepository {
       data.minVersionCode,
       data.description,
       data.releaseDate,
-      Number(data.isArchive),
+      data.status,
       Number(data.isMandatory),
       data.downloadUrl,
     ];
   }
 
-  private write(data: Release, sql: string, values: SQLInputValue[]) {
+  private write(data: ReleaseInput, sql: string, values: SQLInputValue[]) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      const previous = this.findOne(data.id);
       this.apps.createIgnore(data.appId);
-      if (!data.isArchive) {
+      if (data.status === 'active') {
         this.db
           .prepare(
-            'UPDATE releases SET is_archive = 1 WHERE app_id = ? AND platform = ? AND id != ? AND is_archive = 0',
+            "UPDATE releases SET status = 'inactive' WHERE app_id = ? AND platform = ? AND id != ? AND status = 'active'",
           )
           .run(data.appId, data.platform, data.id);
       }
       this.db.prepare(sql).run(...values);
+      if (
+        previous?.status === 'active' &&
+        (data.status !== 'active' ||
+          previous.appId !== data.appId ||
+          previous.platform !== data.platform)
+      ) {
+        this.db
+          .prepare(
+            `
+          UPDATE releases SET status = 'active' WHERE id = (
+            SELECT id FROM releases WHERE app_id = ? AND platform = ? AND id <> ?
+              AND status = 'inactive' ORDER BY created_at DESC, rowid DESC LIMIT 1
+          ) AND NOT EXISTS (
+            SELECT 1 FROM releases WHERE app_id = ? AND platform = ? AND status = 'active'
+          )
+        `,
+          )
+          .run(
+            previous.appId,
+            previous.platform,
+            data.id,
+            previous.appId,
+            previous.platform,
+          );
+      }
       this.db.exec('COMMIT');
     } catch (error) {
       this.db.exec('ROLLBACK');

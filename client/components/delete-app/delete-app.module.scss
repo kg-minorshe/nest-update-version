@@ -1,0 +1,27 @@
+.form {
+  display: inline-block;
+  margin-left: 20px;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #a00022;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+  }
+}
+
+.error {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #a00022;
+  white-space: normal;
+}

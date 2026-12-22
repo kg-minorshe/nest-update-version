@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { api } from './api';
 import { appPath } from './format';
+import { revalidatePath } from 'next/cache';
 
 export async function createApp(previousState, formData) {
   try {
@@ -19,6 +20,16 @@ export async function createApp(previousState, formData) {
   redirect('/');
 }
 
+export async function deleteApp(id, previousState) {
+  try {
+    await api(`/apps/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (error) {
+    return { error: error.message };
+  }
+  revalidatePath('/');
+  return {};
+}
+
 export async function saveRelease(appId, id, previousState, formData) {
   const minVersionCode = formData.get('minVersionCode');
   const body = {
@@ -30,7 +41,7 @@ export async function saveRelease(appId, id, previousState, formData) {
     releaseDate: formData.get('releaseDate'),
     downloadUrl: formData.get('downloadUrl').trim() || null,
     description: formData.get('description').trim(),
-    isArchive: formData.has('isArchive'),
+    status: formData.get('status'),
     isMandatory: formData.has('isMandatory'),
   };
 
@@ -47,4 +58,18 @@ export async function saveRelease(appId, id, previousState, formData) {
     return { error: error.message };
   }
   redirect(`${appPath(appId)}/releases/${release.id}`);
+}
+
+export async function changeReleaseStatus(appId, id, previousState, formData) {
+  try {
+    await api(`/releases/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: formData.get('status') }),
+    });
+  } catch (error) {
+    return { error: error.message };
+  }
+  revalidatePath(appPath(appId));
+  revalidatePath(`${appPath(appId)}/releases/${id}`);
+  return {};
 }

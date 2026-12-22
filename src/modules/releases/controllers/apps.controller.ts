@@ -1,5 +1,5 @@
 ﻿import type { CreateAppBody } from '../../../types/app';
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { AppsService } from '../services/apps.service';
 
 @Controller('apps')
@@ -12,5 +12,9 @@ export class AppsController {
   @Post()
   create(@Body() body: CreateAppBody) {
     return this.service.create(body);
+  }
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.service.remove(id);
   }
 }

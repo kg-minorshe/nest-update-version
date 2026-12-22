@@ -3,10 +3,12 @@
 ## Правила
 
 - `GET /releases` возвращает все релизы, включая архив. `GET /releases/check` проверяет обновление для одного приложения и платформы.
-- Для каждого приложения и платформы допускается только один активный выпуск. Создание активного выпуска или восстановление из архива автоматически архивирует остальные выпуски этой пары, независимо от даты релиза. Создание архивного выпуска не меняет активный.
+- Статусы выпуска: `active` — активная версия, `inactive` — рабочая версия, заменённая другой, `archive` — исключённая из выдачи версия. Новый активный выпуск делает прежний неактивным. Для приложения и платформы допускается только одна активная версия.
 - Переключение выполняется в транзакции: при ошибке сохранения предыдущий выпуск остаётся активным. Ограничение закреплено уникальным индексом SQLite.
 - Сочетание `appId`, `platform`, `actualVersionCode` уникально, включая архив. Повторное создание или изменение другого выпуска на это сочетание возвращает 409 «Релиз уже существует». Изменение самого выпуска допустимо.
-- Архивация или перенос последней активной версии запрещены (400). Для отката восстановите нужный выпуск из архива — текущий выпуск автоматически станет архивным.
+- При архивации активной версии активируется последняя неактивная по `created_at`, при одинаковом времени — последняя добавленная. Архивные версии пропускаются. Если подходящих версий нет, активной версии не будет. Восстановление из архива переводит выпуск в `inactive`; откат — в `active`, прежний активный становится `inactive`.
+- `created_at` и `updated_at` у приложений и релизов заполняет SQLite в UTC. Триггер обновляет `updated_at` при изменении записи, включая смену статуса.
+- Удаление приложения удаляет все его релизы через `ON DELETE CASCADE`.
 - В `/releases/check` обновление обязательно, если `current_version < minVersionCode` или у релиза явно задан `isMandatory: true`. При равной или большей версии порог не включает обязательность. Сам `minVersionCode` не меняет сохранённый флаг `isMandatory`. Чтобы убрать порог, передайте `minVersionCode: null`.
 - `current_version` — целочисленный код установленной версии. В `version` возвращается актуальный неархивный выпуск. Если его код отличается от установленного, `needs_update: true`, включая откат на меньший код. При совпадении кодов `needs_update: false`, объект `version` сохраняется. Только при отсутствии активного выпуска ответ — `{ "needs_update": false, "version": null }`.
 
@@ -16,6 +18,7 @@
 | ----- | -------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | POST  | /apps                                                                | Создать приложение: `{"app_id":"ads365","name":"Ads365"}`          |
 | GET   | /apps                                                                | Приложения с `id`, `name`, `app_id`                                |
+| DELETE | /apps/:id | Удалить приложение по UUID вместе со всеми релизами |
 | POST  | /releases                                                            | Создать выпуск                                                     |
 | GET   | /releases/check?app_id=ads365&platform=android&current_version=10805 | `{ needs_update, version }`; все три параметра обязательны |
 | GET   | /releases                                                            | Все релизы, включая архив, по убыванию releaseDate                 |
@@ -33,7 +36,7 @@ curl --request POST 'http://127.0.0.1:7015/releases' \
     "minVersionCode": 19003,
     "description": "Исправлены ошибки",
     "releaseDate": "2026-12-18",
-    "isArchive": false,
+    "status": "active",
     "isMandatory": false,
     "downloadUrl": null
   }'
@@ -43,7 +46,9 @@ curl --request POST 'http://127.0.0.1:7015/releases' \
 `platform`: `android` или `ios`.
 Коды — положительные целые числа, `minVersionCode` не больше `actualVersionCode`.
 Дата — YYYY-MM-DD, по умолчанию сегодня UTC.
-Поля `isArchive` и `isMandatory` по умолчанию false, `minVersionCode` и `downloadUrl` — null.
+Статус по умолчанию `active`, `isMandatory` — false, `minVersionCode` и `downloadUrl` — null.
+Для смены статуса используйте `PATCH /releases/:id` с `{ "status": "active" }`, `{ "status": "inactive" }` или `{ "status": "archive" }`.
+Поле `isArchive` сохранено для совместимости: `true` переводит выпуск в архив, `false` при PATCH — в неактивные. В ответах `isArchive` вычисляется по статусу.
 Неверные данные — 400, отсутствующая запись — 404, повторный app_id — 409.
 
 При создании приложения пробелы по краям `app_id` и `name` удаляются.
@@ -56,8 +61,8 @@ POST и PATCH принимают только JSON с Content-Type: application/
 
 ## Хранение и запуск
 
-Таблица `applications`: `id`, `name`, `app_id` (уникальный).
-Таблица `releases`: `id`, `app_id` (внешний ключ), `platform`, `actual_version_name`, `actual_version_code`, `min_version_code`, `description`, `release_date`, `is_archive`, `is_mandatory`, `download_url`. Флаги хранятся как 0/1, API возвращает boolean. Сочетание `app_id`, `platform`, `actual_version_code` защищено UNIQUE.
+Таблица `applications`: `id`, `name`, `app_id` (уникальный), `created_at`, `updated_at`.
+Таблица `releases`: `id`, `app_id` (внешний ключ с каскадным удалением), `platform`, `actual_version_name`, `actual_version_code`, `min_version_code`, `description`, `release_date`, `status`, `is_mandatory`, `download_url`, `created_at`, `updated_at`. Сочетание `app_id`, `platform`, `actual_version_code` защищено UNIQUE.
 Если приложение ещё не зарегистрировано, создание выпуска добавляет его с name = appId.
 
 ```sh

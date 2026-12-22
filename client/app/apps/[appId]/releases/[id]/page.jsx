@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { api, getApp } from '../../../../../lib/api';
 import { appPath, formatDate, platformName } from '../../../../../lib/format';
 import { PageHeading } from '../../../../../components/page-heading';
-import { ArchiveBadge, MandatoryBadge } from '../../../../../components/badges';
+import { StatusBadge, MandatoryBadge } from '../../../../../components/badges';
 
 export default async function ReleasePage({ params }) {
   const { appId, id } = await params;
@@ -70,7 +70,7 @@ export default async function ReleasePage({ params }) {
           <div>
             <dt>Статус</dt>
             <dd>
-              <ArchiveBadge value={release.isArchive} />
+              <StatusBadge status={release.status} />
             </dd>
           </div>
           <div>

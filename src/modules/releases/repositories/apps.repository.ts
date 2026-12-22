@@ -10,7 +10,9 @@ export class AppsRepository {
   }
   findAll() {
     return this.db
-      .prepare('SELECT id, name, app_id FROM applications ORDER BY name')
+      .prepare(
+        'SELECT id, name, app_id, created_at, updated_at FROM applications ORDER BY name',
+      )
       .all();
   }
 
@@ -24,7 +26,17 @@ export class AppsRepository {
     if (result.changes === 0) {
       throw new ConflictException('Приложение уже существует');
     }
-    return { id, name, app_id: appId };
+    return this.db
+      .prepare(
+        'SELECT id, name, app_id, created_at, updated_at FROM applications WHERE id = ?',
+      )
+      .get(id);
+  }
+
+  remove(id: string) {
+    return this.db
+      .prepare('DELETE FROM applications WHERE id = ? RETURNING id')
+      .get(id);
   }
 
   createIgnore(appId: string) {

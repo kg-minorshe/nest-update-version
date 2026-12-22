@@ -8,7 +8,7 @@ import styles from './release-list.module.scss';
 export function ReleaseList({ appId, releases }) {
   const [status, setStatus] = useState('active');
   const filtered = releases.filter(
-    (release) => !status || release.isArchive === (status === 'archive'),
+    (release) => !status || release.status === status,
   );
 
   return (
@@ -22,6 +22,7 @@ export function ReleaseList({ appId, releases }) {
           >
             <option value="">Все статусы</option>
             <option value="active">Активные</option>
+            <option value="inactive">Неактивные</option>
             <option value="archive">В архиве</option>
           </select>
         </label>

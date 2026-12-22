@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { appPath, formatDate } from '../../lib/format';
-import { ArchiveBadge, MandatoryBadge } from '../badges';
+import { StatusBadge, MandatoryBadge } from '../badges';
+import { ReleaseActions } from '../release-actions';
 import styles from './release-table.module.scss';
 
 export function ReleaseTable({ appId, title, releases }) {
@@ -36,14 +37,13 @@ export function ReleaseTable({ appId, title, releases }) {
                   </td>
                   <td>{formatDate(release.releaseDate)}</td>
                   <td>
-                    <ArchiveBadge value={release.isArchive} />
+                    <StatusBadge status={release.status} />
                   </td>
                   <td>
                     <MandatoryBadge value={release.isMandatory} />
                   </td>
                   <td className={styles.actions}>
-                    <Link href={href}>Открыть</Link>
-                    <Link href={`${href}/edit`}>Редактировать</Link>
+                    <ReleaseActions appId={appId} release={release} />
                   </td>
                 </tr>
               );

@@ -11,6 +11,12 @@ curl --request POST 'http://127.0.0.1:7015/apps' \
   }'
 ```
 
+## Удалить приложение
+
+```bash
+curl --request DELETE 'http://127.0.0.1:7015/apps/ID'
+```
+
 ## Получить приложения
 
 ```bash
@@ -30,7 +36,7 @@ curl --request POST 'http://127.0.0.1:7015/releases' \
     "minVersionCode": 19003,
     "description": "Исправлены ошибки",
     "releaseDate": "2026-12-18",
-    "isArchive": false,
+    "status": "active",
     "isMandatory": false,
     "downloadUrl": null
   }'
@@ -92,7 +98,7 @@ curl --request PATCH 'http://127.0.0.1:7015/releases/ID' \
     "minVersionCode": 19003,
     "description": "Обновлён интерфейс",
     "releaseDate": "2026-12-22",
-    "isArchive": false,
+    "status": "active",
     "isMandatory": true,
     "downloadUrl": "https://example.com/ads365.apk"
   }'

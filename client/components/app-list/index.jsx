@@ -5,6 +5,7 @@ import styles from './app-list.module.scss';
 import { useState } from 'react';
 import Link from 'next/link';
 import { appPath } from '../../lib/format';
+import { DeleteApp } from '../delete-app';
 
 export function AppList({ apps }) {
   const [search, setSearch] = useState('');
@@ -46,6 +47,7 @@ export function AppList({ apps }) {
                 <td className={styles['mono']}>{app.app_id}</td>
                 <td className={styles['actions']}>
                   <Link href={appPath(app.app_id)}>Релизы</Link>
+                  <DeleteApp app={app} />
                 </td>
               </tr>
             ))}
