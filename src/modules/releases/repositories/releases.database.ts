@@ -13,14 +13,12 @@ export class ReleasesDatabase implements OnModuleDestroy {
       PRAGMA foreign_keys = ON;
       CREATE TABLE IF NOT EXISTS applications (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, app_id TEXT NOT NULL UNIQUE,
+        ios_store_url TEXT,
+        android_store_url TEXT,
+        rustore_url TEXT,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
-      CREATE TRIGGER IF NOT EXISTS applications_updated_at
-        AFTER UPDATE OF name, app_id ON applications
-        BEGIN
-          UPDATE applications SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
-        END;
       CREATE TABLE IF NOT EXISTS releases (
         id TEXT PRIMARY KEY,
         app_id TEXT NOT NULL REFERENCES applications(app_id) ON DELETE CASCADE,
@@ -46,6 +44,24 @@ export class ReleasesDatabase implements OnModuleDestroy {
         BEGIN
           UPDATE releases SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
         END;
+    `);
+    const applicationColumns = this.db
+        .prepare('PRAGMA table_info(applications)')
+        .all() as Array<{ name: string }>;
+    const columns = new Set(applicationColumns.map((column) => column.name));
+    if (!columns.has('ios_store_url'))
+        this.db.exec('ALTER TABLE applications ADD COLUMN ios_store_url TEXT');
+    if (!columns.has('android_store_url'))
+        this.db.exec('ALTER TABLE applications ADD COLUMN android_store_url TEXT');
+    if (!columns.has('rustore_url'))
+        this.db.exec('ALTER TABLE applications ADD COLUMN rustore_url TEXT');
+    this.db.exec(`
+        DROP TRIGGER IF EXISTS applications_updated_at;
+        CREATE TRIGGER applications_updated_at
+          AFTER UPDATE OF name, app_id, ios_store_url, android_store_url, rustore_url ON applications
+          BEGIN
+            UPDATE applications SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+          END;
     `);
   }
 

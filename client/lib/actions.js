@@ -12,12 +12,39 @@ export async function createApp(previousState, formData) {
       body: JSON.stringify({
         name: formData.get('name').trim(),
         app_id: formData.get('app_id').trim(),
+        ios_store_url: formData.get('ios_store_url').trim() || null,
+        android_store_url: formData.get('android_store_url').trim() || null,
+        rustore_url: formData.get('rustore_url').trim() || null,
       }),
     });
   } catch (error) {
     return { error: error.message };
   }
   redirect('/');
+}
+
+export async function updateApp(id, previousState, formData) {
+  try {
+    await api(`/apps/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        name: formData.get('name').trim(),
+        app_id: formData.get('app_id').trim(),
+        ios_store_url: formData.get('ios_store_url').trim() || null,
+        android_store_url: formData.get('android_store_url').trim() || null,
+        rustore_url: formData.get('rustore_url').trim() || null,
+      }),
+    });
+  } catch (error) {
+    return { error: error.message };
+  }
+  redirect('/');
+}
+
+export async function syncStores(appId, platform) {
+  return api(
+    `/releases/sync-stores?app_id=${encodeURIComponent(appId)}&platform=${encodeURIComponent(platform)}`,
+  );
 }
 
 export async function deleteApp(id, previousState) {
